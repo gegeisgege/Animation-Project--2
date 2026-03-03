@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Train Visualization</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body { 
+      margin: 0; 
+      overflow: hidden; 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+      background: #0a0e27;
+    }
+    
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100vh;
+    }
+    
+    #controls-panel {
+      position: absolute;
+      top: 24px;
+      left: 24px;
+      background: rgba(15, 20, 40, 0.75);
+      backdrop-filter: blur(20px);
+      border-radius: 16px;
+      padding: 24px;
+      color: #e8eaf0;
+      z-index: 10;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+      max-width: 320px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    #controls-panel:hover {
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    
+    .panel-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    
+    .panel-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+    
+    .panel-title {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      color: #ffffff;
+    }
+    
+    .control-section {
+      margin-bottom: 20px;
+    }
+    
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #8b94b0;
+      margin-bottom: 12px;
+    }
+    
+    .control-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      font-size: 13px;
+      color: #c5c9d6;
+      line-height: 1.5;
+    }
+    
+    .control-item::before {
+      content: '';
+      width: 4px;
+      height: 4px;
+      background: #667eea;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    
+    .button-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    
+    button {
+      padding: 12px 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 100%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    
+    button:hover::before {
+      opacity: 1;
+    }
+    
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(102, 126, 234, 0.4);
+    }
+    
+    button:active {
+      transform: translateY(0);
+    }
+    
+    button.active {
+      background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+      box-shadow: 0 4px 16px rgba(72, 187, 120, 0.3);
+    }
+    
+    button.active:hover {
+      box-shadow: 0 6px 24px rgba(72, 187, 120, 0.4);
+    }
+    
+    #branding {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      background: rgba(15, 20, 40, 0.75);
+      backdrop-filter: blur(20px);
+      border-radius: 12px;
+      padding: 12px 20px;
+      color: #8b94b0;
+      font-size: 11px;
+      font-weight: 500;
+      z-index: 10;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.05);
+      letter-spacing: 0.5px;
+    }
+    
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    #controls-panel {
+      animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    #branding {
+      animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both;
+    }
+
+    @media (max-width: 768px) {
+      #controls-panel {
+        max-width: 280px;
+        padding: 20px;
+      }
+      
+      #branding {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="controls-panel">
+    <div class="panel-header">
+      <div class="panel-icon">🚂</div>
+      <div class="panel-title">Train Controls</div>
+    </div>
+    
+    <div class="control-section">
+      <div class="section-label">Camera Controls</div>
+      <div class="control-item">Left click + drag to rotate view</div>
+      <div class="control-item">Right click + drag to pan camera</div>
+      <div class="control-item">Scroll wheel to zoom in/out</div>
+    </div>
+    
+    <div class="button-group">
+      <button id="cameraToggle" onclick="toggleCamera()">
+        <span id="cameraButtonText">Enable Camera Follow</span>
+      </button>
+    </div>
+  </div>
+  
+  <div id="branding">3D TRAIN VISUALIZATION</div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/MTLLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="main.js"></script>
+
+  <script>
+    window.cameraFollow = false;
+    
+    function toggleCamera() {
+      if (typeof window.cameraFollow !== 'undefined') {
+        window.cameraFollow = !window.cameraFollow;
+        
+        const button = document.getElementById('cameraToggle');
+        const buttonText = document.getElementById('cameraButtonText');
+        
+        if (window.cameraFollow) {
+          buttonText.textContent = 'Disable Camera Follow';
+          button.classList.add('active');
+        } else {
+          buttonText.textContent = 'Enable Camera Follow';
+          button.classList.remove('active');
+        }
+        
+        if (!window.cameraFollow && typeof camera !== 'undefined') {
+          if (typeof controls !== 'undefined') {
+            controls.reset();
+          } else {
+            camera.position.set(5, 5, 10);
+            camera.lookAt(0, 0, 0);
+          }
+        }
+      }
+    }
+  </script>
+</body>
+</html>
